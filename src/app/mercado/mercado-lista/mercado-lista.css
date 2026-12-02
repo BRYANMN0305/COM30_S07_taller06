@@ -1,0 +1,276 @@
+.mercado {
+  gap: 1.1rem;
+}
+
+.resumen-mercado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.contador {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid #99f6e4;
+  border-radius: 0.75rem;
+  background: #f0fdfa;
+  color: #115e59;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.contador.total {
+  border-color: var(--borde);
+  background: #fff;
+  color: var(--texto-suave);
+}
+
+.contador strong {
+  font-size: 1.1rem;
+}
+
+.lista-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.lista-header h3 {
+  margin: 0;
+}
+
+.lista-header p {
+  margin: 0.35rem 0 0;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.buscador-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.buscador,
+.campo {
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+}
+
+.buscador label,
+.campo label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.buscador input,
+.buscador select,
+.campo input {
+  width: 100%;
+  border: 1px solid var(--borde);
+  border-radius: 0.6rem;
+  padding: 0.65rem 0.75rem;
+  background: #fff;
+  color: inherit;
+}
+
+.buscador input:focus,
+.buscador select:focus,
+.campo input:focus {
+  outline: 2px solid color-mix(in srgb, var(--primario) 45%, transparent);
+  outline-offset: 1px;
+  border-color: var(--primario);
+}
+
+.buscador small {
+  color: var(--texto-suave);
+  font-size: 0.78rem;
+}
+
+.limpiar {
+  align-self: end;
+}
+
+.formulario-alta {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: start;
+  margin-top: 1rem;
+}
+
+.campo-error {
+  color: var(--error);
+  font-size: 0.8rem;
+}
+
+.campo.accion {
+  align-self: end;
+}
+
+.estado {
+  margin: 1rem 0 0;
+  padding: 0.8rem 1rem;
+  border-radius: 0.7rem;
+  font-weight: 600;
+}
+
+.estado.cargando {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.estado.error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.estado.error p {
+  margin: 0.25rem 0 0;
+  font-weight: 400;
+}
+
+.mensaje {
+  margin: 0;
+  padding: 0.8rem 1rem;
+  border-radius: 0.7rem;
+  font-weight: 600;
+}
+
+.mensaje.exito {
+  border: 1px solid #bbf7d0;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.mensaje.error {
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.conteos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 0.88rem;
+}
+
+.conteos strong {
+  color: var(--texto);
+}
+
+.conteo.reponer {
+  color: #92400e;
+}
+
+.tabla-scroll {
+  margin-top: 0.9rem;
+  overflow-x: auto;
+}
+
+.tabla-productos {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 720px;
+}
+
+.tabla-productos th,
+.tabla-productos td {
+  padding: 0.7rem 0.6rem;
+  border-bottom: 1px solid var(--borde);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.tabla-productos th {
+  color: var(--texto-suave);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tabla-productos tbody tr:hover {
+  background: #f8fafc;
+}
+
+.tabla-productos tbody tr.fila-reponer {
+  background: #fffbeb;
+}
+
+.producto-enlace {
+  color: var(--primario-oscuro);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.producto-enlace:hover {
+  text-decoration: underline;
+}
+
+.producto-id {
+  margin-left: 0.4rem;
+  color: var(--texto-suave);
+  font-size: 0.78rem;
+}
+
+.badge.reponer {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.badge.suficiente {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.acciones-celda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.acciones-celda input {
+  width: 5.2rem;
+  border: 1px solid var(--borde);
+  border-radius: 0.5rem;
+  padding: 0.45rem 0.5rem;
+}
+
+.vacio {
+  margin: 1rem 0 0;
+  padding: 1rem;
+  border: 1px dashed var(--borde);
+  border-radius: 0.7rem;
+  color: var(--texto-suave);
+  text-align: center;
+}
+
+.nota {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 0.82rem;
+}
+
+@media (max-width: 900px) {
+  .buscador-fila,
+  .formulario-alta {
+    grid-template-columns: 1fr;
+  }
+}

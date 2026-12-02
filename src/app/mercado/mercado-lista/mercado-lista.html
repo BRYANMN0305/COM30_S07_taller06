@@ -1,0 +1,245 @@
+<section class="pagina mercado">
+  <div class="pagina-header">
+    <div>
+      <p class="pagina-eyebrow">CRUD · /mercado · groceries</p>
+      <h2>Mercado de groceries</h2>
+      <p>
+        Listado con <code>httpResource</code>, búsqueda, orden, detalle, alta, cambio y
+        eliminación contra <code>dummyjson.com</code>. Las escrituras actualizan el estado local.
+      </p>
+    </div>
+    <div class="resumen-mercado" aria-live="polite">
+      <span class="contador">
+        Reponer: <strong id="contador-reponer">{{ reponer() }}</strong>
+      </span>
+      <span class="contador total">
+        Mostrando: <strong>{{ productos().length }}</strong> de <strong>{{ total() }}</strong>
+      </span>
+    </div>
+  </div>
+
+  <div class="tarjeta panel-busqueda">
+    <div class="lista-header">
+      <div>
+        <h3>Buscar y ordenar</h3>
+        <p>
+          La búsqueda envía <code>q</code> y el orden envía
+          <code>sortBy=price&amp;order=&lt;asc|desc&gt;&amp;limit=3</code>.
+        </p>
+      </div>
+      <button
+        type="button"
+        class="boton secundario"
+        (click)="reintentar()"
+        [disabled]="listado.isLoading()"
+      >
+        Recargar
+      </button>
+    </div>
+
+    <div class="buscador-fila">
+      <div class="buscador">
+        <label for="busqueda-mercado">Buscar producto</label>
+        <input
+          id="busqueda-mercado"
+          type="search"
+          [formControl]="busqueda"
+          placeholder="Ej. pepper, apple, water"
+          autocomplete="off"
+        />
+        <small>La petición se lanza 300 ms después de la última tecla.</small>
+      </div>
+
+      <div class="buscador">
+        <label for="orden-mercado">Orden por precio</label>
+        <select
+          id="orden-mercado"
+          [value]="ordenActual()"
+          (change)="cambiarOrden($any($event.target).value)"
+        >
+          <option value="todos">Todos · sin orden</option>
+          <option value="precio-desc">Precio descendente · 3</option>
+          <option value="precio-asc">Precio ascendente · 3</option>
+        </select>
+        <small>El límite solo se aplica cuando eliges un orden por precio.</small>
+      </div>
+
+      @if (hayBusqueda()) {
+        <button type="button" class="boton secundario limpiar" (click)="limpiarBusqueda()">
+          Limpiar búsqueda
+        </button>
+      }
+    </div>
+
+    @if (listado.isLoading()) {
+      <p class="estado cargando" role="status">Cargando productos…</p>
+    }
+
+    @if (errorListado(); as error) {
+      <div class="estado error" role="alert">
+        <div>
+          <strong>No se pudo cargar el mercado (status {{ error.status }}).</strong>
+          <p>{{ error.message }}</p>
+        </div>
+        <button type="button" class="boton secundario" (click)="reintentar()">
+          Reintentar
+        </button>
+      </div>
+    }
+  </div>
+
+  <div class="tarjeta alta">
+    <div class="lista-header">
+      <div>
+        <h3>Alta rápida de producto</h3>
+        <p>
+          <code>POST /products/add</code> con <code>category: groceries</code>. La API responde
+          como si guardara; el producto se agrega al estado local.
+        </p>
+      </div>
+    </div>
+
+    <form class="formulario-alta" [formGroup]="alta" (ngSubmit)="guardar()">
+      <div class="campo">
+        <label for="nuevo-titulo">Título</label>
+        <input id="nuevo-titulo" type="text" formControlName="title" placeholder="Ej. Guayaba" />
+        @if (alta.controls.title.touched && alta.controls.title.hasError('required')) {
+          <small class="campo-error">El título es obligatorio.</small>
+        }
+        @if (alta.controls.title.touched && alta.controls.title.hasError('minlength')) {
+          <small class="campo-error">Usa al menos 2 caracteres.</small>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="nuevo-precio">Precio (USD)</label>
+        <input
+          id="nuevo-precio"
+          type="number"
+          min="0.01"
+          step="0.01"
+          formControlName="price"
+        />
+        @if (alta.controls.price.touched && alta.controls.price.invalid) {
+          <small class="campo-error">El precio debe ser mayor que 0.</small>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="nuevo-stock">Stock</label>
+        <input id="nuevo-stock" type="number" min="0" step="1" formControlName="stock" />
+        @if (alta.controls.stock.touched && alta.controls.stock.invalid) {
+          <small class="campo-error">El stock debe ser un entero mayor o igual a 0.</small>
+        }
+      </div>
+
+      <div class="campo accion">
+        <button type="submit" class="boton primario" [disabled]="guardando()">
+          {{ guardando() ? 'Guardando…' : 'Crear producto' }}
+        </button>
+      </div>
+    </form>
+  </div>
+
+  @if (mensaje()) {
+    <p class="mensaje exito" role="status">{{ mensaje() }}</p>
+  }
+
+  @if (errorAccion()) {
+    <p class="mensaje error" role="alert">{{ errorAccion() }}</p>
+  }
+
+  <div class="tarjeta resultados">
+    <div class="resultados-header">
+      <p class="conteos" aria-live="polite">
+        <span>Total del listado: <strong id="total-productos">{{ productos().length }}</strong></span>
+        <span>Total informado por la API: <strong>{{ total() }}</strong></span>
+        <span class="conteo reponer">
+          Reponer (stock &lt; 10): <strong>{{ reponer() }}</strong>
+        </span>
+      </p>
+    </div>
+
+    @if (!listado.isLoading() && !errorListado() && productos().length === 0) {
+      <p class="vacio" id="sin-resultados">
+        @if (hayBusqueda()) {
+          Sin resultados para «{{ texto() }}». La API respondió 200 con total 0; no
+          es un error.
+        } @else {
+          El listado llegó vacío. La API respondió 200 sin productos.
+        }
+      </p>
+    }
+
+    @if (productos().length > 0 && !errorListado()) {
+      <div class="tabla-scroll">
+        <table class="tabla-productos">
+          <thead>
+            <tr>
+              <th scope="col">Producto</th>
+              <th scope="col">Precio</th>
+              <th scope="col">Stock</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (producto of productos(); track producto.id) {
+              <tr [class.fila-reponer]="producto.stock < 10">
+                <td>
+                  <a class="producto-enlace" [routerLink]="['/mercado', producto.id]">
+                    {{ producto.title }}
+                  </a>
+                  <span class="producto-id">#{{ producto.id }}</span>
+                </td>
+                <td>{{ producto.price | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                <td>
+                  <strong>{{ producto.stock }}</strong>
+                </td>
+                <td>
+                  @if (producto.stock < 10) {
+                    <span class="badge reponer">Reponer</span>
+                  } @else {
+                    <span class="badge suficiente">Suficiente</span>
+                  }
+                </td>
+                <td class="acciones-celda">
+                  <input
+                    #stockInput
+                    type="number"
+                    min="0"
+                    step="1"
+                    [value]="producto.stock"
+                    [disabled]="actualizando() === producto.id || eliminando() === producto.id"
+                    [attr.aria-label]="'Nuevo stock para ' + producto.title"
+                  />
+                  <button
+                    type="button"
+                    class="boton secundario"
+                    (click)="cambiarStock(producto, stockInput.valueAsNumber)"
+                    [disabled]="actualizando() === producto.id || eliminando() === producto.id"
+                  >
+                    {{ actualizando() === producto.id ? 'Guardando…' : 'Actualizar' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="boton peligro"
+                    (click)="eliminar(producto)"
+                    [disabled]="actualizando() === producto.id || eliminando() === producto.id"
+                  >
+                    {{ eliminando() === producto.id ? 'Eliminando…' : 'Eliminar' }}
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  <p class="nota">
+    Las escrituras de DummyJSON son simuladas: la interfaz actualiza su estado local con la
+    respuesta del servidor. Al recargar la página, el listado vuelve a los 27 productos originales.
+  </p>
+</section>
