@@ -35,6 +35,12 @@ export const routes: Routes = [
     title: 'Estadísticas · COM30',
   },
   {
+    path: 'mercado',
+    loadChildren: () =>
+      import('./mercado/mercado.routes').then((modulo) => modulo.MERCADO_ROUTES),
+    title: 'Mercado · COM30',
+  },
+  {
     path: 'parcial2/detalle/:codigo',
     component: Parcial2Detalle,
     title: 'Detalle del parcial 2 · COM30',
