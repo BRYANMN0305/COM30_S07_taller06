@@ -1,0 +1,70 @@
+<section class="pagina detalle">
+  <a class="volver" routerLink="/mercado">← Volver al mercado</a>
+
+  <div class="pagina-header">
+    <div>
+      <p class="pagina-eyebrow">Detalle · /mercado/{{ id() }}</p>
+      <h2>Detalle del producto</h2>
+      <p>
+        Esta vista usa <code>HttpClient.get&lt;Producto&gt;()</code> y muestra el error 404 dentro
+        de la página.
+      </p>
+    </div>
+  </div>
+
+  @if (cargando()) {
+    <p class="estado cargando" role="status">Cargando producto…</p>
+  }
+
+  @if (error(); as fallo) {
+    <div class="tarjeta estado error" role="alert">
+      <div>
+        <p class="status">Status {{ fallo.status }}</p>
+        <h3>No se pudo abrir el producto</h3>
+        <p>{{ fallo.message }}</p>
+      </div>
+      <div class="acciones-error">
+        <button type="button" class="boton secundario" (click)="reintentar()">
+          Reintentar
+        </button>
+        <a class="boton primario" routerLink="/mercado">Ir al listado</a>
+      </div>
+    </div>
+  }
+
+  @if (producto(); as item) {
+    <div class="tarjeta producto">
+      <div class="producto-cabecera">
+        <div>
+          <p class="producto-id">Producto #{{ item.id }}</p>
+          <h3>{{ item.title }}</h3>
+        </div>
+        @if (item.stock < 10) {
+          <span class="badge reponer">Reponer</span>
+        } @else {
+          <span class="badge suficiente">Suficiente</span>
+        }
+      </div>
+
+      <dl class="datos">
+        <div>
+          <dt>Precio</dt>
+          <dd>{{ item.price | currency: 'USD' : 'symbol' : '1.2-2' }}</dd>
+        </div>
+        <div>
+          <dt>Stock</dt>
+          <dd>{{ item.stock }}</dd>
+        </div>
+        <div>
+          <dt>Estado</dt>
+          <dd>{{ item.stock < 10 ? 'Requiere reposición' : 'Stock suficiente' }}</dd>
+        </div>
+      </dl>
+
+      <p class="nota">
+        La condición es estricta: un stock de 10 no se marca como «Reponer»; solo entra cuando es
+        menor que 10.
+      </p>
+    </div>
+  }
+</section>
