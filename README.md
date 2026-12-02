@@ -1,41 +1,119 @@
-# COM30 · Taller 08 · Rutas y navegación sobre Reserva de espacios
+# COM30 · Taller 09 · Mercado con HttpClient
 
-Aplicación Angular que amplía el proyecto del **Taller 07** con rutas y navegación sobre el escenario **E3 · Reserva de espacios**. Se conserva el mismo repositorio y los commits llevan el prefijo `T08:`.
+Aplicación Angular que amplía el repositorio del **Taller 08** con la sección **`/mercado`**, un CRUD de la categoría `groceries` de la API pública [DummyJSON](https://dummyjson.com). La ruta se carga de forma diferida con `loadChildren` y las escrituras actualizan el estado local con la respuesta del servidor.
+
+Los commits del taller llevan el prefijo `T09:`.
 
 ## Rutas
 
-`app.config.ts` usa `provideRouter(routes, withComponentInputBinding())`. El orden de `app.routes.ts` es:
+`app.config.ts` usa `provideRouter(routes, withComponentInputBinding())` y `provideHttpClient()`.
 
-| Ruta | Vista (componente) | Parámetro o carga |
+| Ruta | Vista | Carga |
 | --- | --- | --- |
-| `''` (vacía) | Redirección a `/reservas` | `pathMatch: 'full'` |
-| `reservas` | `RegistroLista` | `estado` (query param) |
-| `reservas/nueva` | `RegistroForm` | — (alta) |
-| `reservas/:id` | `RegistroDetalle` | `id` (parámetro de ruta) |
-| `estadisticas` | `Estadisticas` | `loadComponent` (carga diferida) |
+| `''` | Redirección a `/reservas` | `pathMatch: 'full'` |
+| `reservas` | `RegistroLista` | componente |
+| `reservas/nueva` | `RegistroForm` | componente |
+| `reservas/:id` | `RegistroDetalle` | componente |
+| `estadisticas` | `Estadisticas` | `loadComponent` |
+| `mercado` | `MercadoLista` | **`loadChildren`** |
+| `mercado/:id` | `MercadoDetalle` | ruta hija |
+| `parcial2` | `Parcial2` | componente |
 | `**` | `NoEncontrado` | comodín, última ruta |
 
-`reservas/nueva` va antes que `reservas/:id` para que «nueva» no se lea como un código. Cada ruta tiene `title` y el comodín queda al final.
+La ruta `/mercado` se declara en `app.routes.ts` con:
 
-## Funcionamiento
+```ts
+{
+  path: 'mercado',
+  loadChildren: () =>
+    import('./mercado/mercado.routes').then((modulo) => modulo.MERCADO_ROUTES),
+}
+```
 
-- **Listado** (`/reservas`): muestra las 12 reservas y recibe `?estado=…` con `input()`. Los filtros son enlaces `routerLink="."` con `queryParams`; el filtro sobrevive a F5 y un estado sin registros muestra `@empty`. Cada fila enlaza a su detalle.
-- **Detalle** (`/reservas/:id`): el parámetro llega a `id = input.required<string>()`; un `computed` busca el registro y un código inexistente muestra «No existe la reserva …» dentro del detalle.
-- **Alta** (`/reservas/nueva`): formulario reactivo del Taller 06. Al guardar, `router.navigate` lleva a `/reservas/<código>` del registro creado.
-- **Estadísticas** (`/estadisticas`): ruta cargada con `loadComponent`; muestra totales, distribución por estado, reservas por espacio y próximas reservas.
-- **404** (`**`): muestra la dirección pedida y un enlace de regreso al listado.
-- Se conserva la búsqueda reactiva del Taller 07 sobre `responsable` y `espacio`, con `debounceTime`, `switchMap`, `toSignal`, historial de 5 consultas y `takeUntilDestroyed()`.
-- El menú usa `routerLink` y `routerLinkActive`; «Inicio» usa `{ exact: true }`. Hay un solo `<router-outlet />` y ningún enlace interno usa `href`.
+## Sección `/mercado`
 
-## Semilla
+### Archivos
 
-12 reservas con tres estados (`pendiente`, `aprobada`, `rechazada`). La semilla está en `src/app/services/registro.seed.ts`; los totales iniciales son 4 pendientes, 5 aprobadas y 3 rechazadas.
+```text
+src/app/mercado/
+├── producto.ts
+├── mercado.service.ts
+├── mercado.routes.ts
+├── mercado-lista/
+│   ├── mercado-lista.ts
+│   ├── mercado-lista.html
+│   └── mercado-lista.css
+└── mercado-detalle/
+    ├── mercado-detalle.ts
+    ├── mercado-detalle.html
+    └── mercado-detalle.css
+```
 
-En C8 se agrega «Laura Díaz · Sala 3 · Pendiente» con el alta: el total pasa a 13 y los pendientes a 5. Al recargar se restaura la semilla.
+### Servicio
+
+`MercadoService` es la única puerta hacia la API:
+
+- Constante `MERCADO_API = 'https://dummyjson.com'`.
+- `listado = httpResource<ListadoProductos>(...)` con los parámetros reactivos de búsqueda y orden.
+- `productos`, `total`, `reponer` y `errorListado` con `computed`.
+- `buscar(texto)`, `ordenar(orden)` y `recargar()`.
+- `porId(id)` con `HttpClient.get<Producto>()` tipado.
+- `crear(datos)` con `POST /products/add`.
+- `cambiar(id, cambios)` con `PATCH /products/:id`.
+- `eliminar(id)` con `DELETE /products/:id`.
+
+Los componentes solo inyectan `MercadoService`; ninguno inyecta `HttpClient` directamente.
+
+### Endpoints
+
+| Operación | Petición | Respuesta |
+| --- | --- | --- |
+| Listado | `GET /products/category/groceries?limit=0&select=title,price,stock` | `200` · 27 productos |
+| Búsqueda | `GET /products/search?q=pepper&limit=0` | `200` · `products`, `total` |
+| Orden | `GET /products/category/groceries?sortBy=price&order=desc&limit=3` | `200` · 3 productos |
+| Detalle | `GET /products/26` | `200` · `404` si no existe |
+| Alta | `POST /products/add` · `{ title, price, stock, category: 'groceries' }` | `201` · `id 195` |
+| Cambio | `PATCH /products/16` · `{ stock: 20 }` | `200` · registro actualizado |
+| Eliminación | `DELETE /products/42` | `200` · `isDeleted: true` |
+
+### Estados y errores
+
+- **Cargando:** «Cargando productos…».
+- **Error:** mensaje con status y botón «Reintentar».
+- **Vacío:** «Sin resultados para «…». La API respondió 200 con total 0; no es un error.»
+- **Datos:** tabla con precio, stock, marca «Reponer» y acciones.
+- **Detalle 404:** mensaje `No encontrado (404). Product with id '999' not found` dentro de la vista.
+- **Sin conexión:** status `0` se traduce como «No hay conexión con el mercado. Revisa tu red e inténtalo de nuevo.»
+- **Servidor:** status `500` o superior se informa como error del servidor.
+
+La API simula las escrituras: el alta responde con `id 195`, pero no conserva el cambio. Por eso el servicio actualiza el listado local con la respuesta; al recargar la página vuelven los 27 productos originales.
+
+## Búsqueda y orden
+
+El listado usa `httpResource`, por lo que la petición se repite cuando cambian las señales de búsqueda u orden:
+
+- Búsqueda con `debounceTime(300)` y `distinctUntilChanged()`.
+- Orden por precio ascendente o descendente con `sortBy=price`, `order` y `limit=3`.
+- Contador «Reponer» estricto: `stock < 10`. Cooking Oil, con stock 10, no entra.
+
+## Detalle
+
+`/mercado/:id` recibe el parámetro con `input.required<string>()` gracias a `withComponentInputBinding()`. La lectura se hace con `get<Producto>()` y `subscribe` para mostrar de forma explícita los estados de carga, error y 404.
 
 ## Casos de prueba
 
-La tabla B del informe `COM30_Taller08_Muñoz.pdf` contiene los nueve casos (C1–C9), el resultado esperado y el obtenido. Las capturas incluyen el detalle de C5 con la URL visible y el panel Red de C9 con el chunk diferido.
+| Caso | Acción | Resultado esperado |
+| --- | --- | --- |
+| C1 | Abrir `/mercado` | Primero «Cargando…»; luego 27 productos. Apple · 1.99 · stock 8 |
+| C2 | Contador «Reponer» | 3: Apple (8), Eggs (9), Green Chili Pepper (3). Cooking Oil (10) no entra |
+| C3 | Buscar `pepper` | 2: Green Bell Pepper (1.29) y Green Chili Pepper (0.99) |
+| C4 | Buscar `zzz` | Mensaje de vacío; no es un error: la API responde 200 con total 0 |
+| C5 | Orden precio descendente, 3 | Protein Powder 19.99 · Fish Steak 14.99 · Beef Steak 12.99 |
+| C6 | Abrir `/mercado/26` | Green Chili Pepper · 0.99 · stock 3 · marcado «Reponer» |
+| C7 | Abrir `/mercado/999` | Status 404; mensaje legible con `Product with id '999' not found` |
+| C8 | Alta: Guayaba · 2.50 · stock 40 | POST 201 con id 195; el listado muestra 28 productos |
+| C9 | Cambiar stock de Apple (16) a 20 | PATCH 200 con stock 20; «Reponer» pasa a 2 |
+| C10 | Eliminar Water (42) | DELETE 200 con `isDeleted: true`; el listado vuelve a 27 |
 
 ## Ejecución
 
@@ -44,7 +122,7 @@ npm install
 npm start
 ```
 
-Abrir `http://localhost:4200/`. Compilación de producción:
+Abrir `http://localhost:4200/mercado`. Compilación de producción:
 
 ```bash
 npm run build
